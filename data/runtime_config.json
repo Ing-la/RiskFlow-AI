@@ -1,0 +1,41 @@
+{
+  "feishu_bots": [
+    {
+      "id": "12647055-4d6c-44e9-a9da-ba12e7b63134",
+      "name": "管理层",
+      "webhook_url": "https://open.feishu.cn/open-apis/bot/v2/hook/09bb0b8c-80de-4f3c-b209-bcb829451aee",
+      "webhook_secret": "",
+      "applied": true,
+      "indicator_blocks": [
+        "A1",
+        "A2",
+        "A3",
+        "A5",
+        "C1",
+        "C2",
+        "E1",
+        "D2"
+      ]
+    },
+    {
+      "id": "c755064b-a608-446c-8274-422f675b9400",
+      "name": "运营部",
+      "webhook_url": "https://open.feishu.cn/open-apis/bot/v2/hook/37de64c4-eb75-4a55-92f6-f3c2a64e0239",
+      "webhook_secret": "",
+      "applied": true,
+      "indicator_blocks": [
+        "A4",
+        "A5",
+        "C2",
+        "C3",
+        "C4",
+        "D2",
+        "D3",
+        "A2"
+      ]
+    }
+  ],
+  "report_base_url": "http://localhost:3001",
+  "aliyun_bailian_api_key": "***",
+  "aliyun_bailian_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+}

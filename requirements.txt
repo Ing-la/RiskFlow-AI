@@ -1,0 +1,24 @@
+# RiskFlow AI - Backend + Ops Risk Analytics dependencies
+
+# Data processing
+pandas>=2.0.0
+numpy>=1.24.0
+openpyxl>=3.1.0
+pyarrow>=12.0.0
+
+# Visualization and report
+matplotlib>=3.7.0
+reportlab>=4.0.0
+markdown>=3.4.0
+
+# LLM (optional)
+openai>=1.0.0
+requests>=2.31.0
+
+# Env config
+python-dotenv>=1.0.0
+
+# API
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.6

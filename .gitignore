@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+build/
+dist/
+
+# 虚拟环境
+env/
+venv/
+ENV/
+.venv/
+
+# Node.js（前端）
+node_modules/
+.next/
+out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# 环境变量（敏感信息）
+.env
+.env.local
+.env.*.local
+
+# 数据与输出
+output/
+data/raw/*
+!data/raw/.gitkeep
+data/history/*
+!data/history/.gitkeep
+*.xlsx
+*.xls
+*.csv
+# 例外：允许 data-demo 中的演示数据
+!data-demo/*.xlsx
+!data-demo/*.xls
+
+# 日志与临时
+*.log
+*.tmp
+*.bak
+*~
