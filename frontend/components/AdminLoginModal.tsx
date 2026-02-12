@@ -49,13 +49,25 @@ export function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="mx-4 w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl rf-glow-border"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-4 text-lg font-semibold text-slate-800">管理员登录</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-6 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-600 to-slate-700">
+              <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-slate-800">管理员登录</h2>
+              <p className="text-xs text-slate-500">输入 Token 验证身份</p>
+            </div>
+          </div>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4 p-6">
           <div>
             <label className="block text-sm font-medium text-slate-600">管理员 Token</label>
             <input
@@ -63,29 +75,43 @@ export function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProps) {
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               placeholder="请输入 ADMIN_SECRET"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-2 text-slate-800"
+              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-slate-800 transition focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/20"
               autoFocus
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <div className="flex gap-2">
+          {error && (
+            <p className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              {error}
+            </p>
+          )}
+          <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-slate-700 transition hover:bg-slate-50"
+              className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 rounded-lg bg-slate-700 px-4 py-2 text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="flex-1 rounded-xl bg-gradient-to-r from-slate-600 to-slate-700 px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:from-slate-700 hover:to-slate-800 disabled:opacity-50"
             >
-              {loading ? '验证中…' : '登录'}
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  验证中…
+                </span>
+              ) : (
+                '登录'
+              )}
             </button>
           </div>
         </form>
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="border-t border-slate-100 px-6 py-3 text-xs text-slate-500">
           Token 在 .env 中配置为 ADMIN_SECRET。保存配置需后端运行。
         </p>
       </div>

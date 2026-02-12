@@ -6,8 +6,11 @@
 
 import json
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Optional, Callable
 from datetime import datetime
+
+from backend.config import OUTPUT_DIR
+from src.utils.formatters import format_number, format_percentage
 
 
 def load_metrics_result(month: str) -> Dict[str, Any]:
@@ -20,7 +23,7 @@ def load_metrics_result(month: str) -> Dict[str, Any]:
     Returns:
         metrics结果字典
     """
-    output_dir = Path("output") / month.replace('-', '_')
+    output_dir = OUTPUT_DIR / month.replace('-', '_')
     metrics_file = output_dir / f"metrics_result_{month.replace('-', '_')}.json"
     
     if not metrics_file.exists():
@@ -28,29 +31,6 @@ def load_metrics_result(month: str) -> Dict[str, Any]:
     
     with open(metrics_file, 'r', encoding='utf-8') as f:
         return json.load(f)
-
-
-def format_number(num: Any, decimal_places: int = 0) -> str:
-    """格式化数字"""
-    if num is None:
-        return "-"
-    try:
-        if decimal_places == 0:
-            return f"{int(num):,}"
-        else:
-            return f"{float(num):,.{decimal_places}f}"
-    except:
-        return str(num)
-
-
-def format_percentage(num: Any, decimal_places: int = 1) -> str:
-    """格式化百分比"""
-    if num is None:
-        return "-"
-    try:
-        return f"{float(num) * 100:.{decimal_places}f}%"
-    except:
-        return str(num)
 
 
 def generate_overview_section(overview: Dict[str, Any], month: str, chart_paths: Dict[str, Path] = None) -> str:
@@ -372,7 +352,8 @@ def generate_monthly_report(
     month: str,
     include_llm_insights: bool = False,
     llm_client = None,
-    generate_pdf: bool = True
+    generate_pdf: bool = True,
+    progress_callback: Optional[Callable[[str, str], None]] = None,
 ) -> Path:
     """
     生成月度运营分析报告
@@ -397,6 +378,8 @@ def generate_monthly_report(
         from src.visualization import generate_all_charts
         chart_paths = generate_all_charts(month)
         print("[OK] 所有图表生成完成")
+        if progress_callback:
+            progress_callback("charts", "完成")
     except Exception as e:
         print(f"[WARN] 图表生成失败: {e}")
         chart_paths = {}
@@ -405,6 +388,8 @@ def generate_monthly_report(
     try:
         from src.report.generate_tables import generate_all_tables
         table_paths = generate_all_tables(metrics_result, month)
+        if progress_callback:
+            progress_callback("tables", "完成")
     except Exception as e:
         print(f"[WARN] 表格生成失败: {e}")
         table_paths = {}
@@ -421,6 +406,8 @@ def generate_monthly_report(
             if llm_conclusions:
                 save_llm_insights(month, llm_conclusions)
             print("[OK] LLM结论已生成并保存")
+            if progress_callback:
+                progress_callback("llm", "完成")
         except Exception as e:
             print(f"[WARN] LLM结论生成失败: {e}")
             print("   报告将继续生成，但不包含LLM结论部分")
@@ -457,7 +444,7 @@ def generate_monthly_report(
     report_content.append(generate_risk_section(risk, month, chart_paths))
     
     # 保存Markdown报告（按月份组织）
-    output_dir = Path("output") / month.replace('-', '_') / "report"
+    output_dir = OUTPUT_DIR / month.replace('-', '_') / "report"
     output_dir.mkdir(parents=True, exist_ok=True)
     
     report_file = output_dir / f"report_{month.replace('-', '_')}.md"
@@ -474,6 +461,8 @@ def generate_monthly_report(
         except Exception as e:
             print(f"[WARN] PDF生成失败: {e}")
             print("   Markdown报告已生成，可以手动转换为PDF")
+    if progress_callback:
+        progress_callback("report", "完成")
     
     return report_file
 
@@ -511,7 +500,7 @@ def generate_pdf_report(md_file: Path, month: str, table_paths: Dict[str, Path] 
         html = markdown.markdown(md_content, extensions=['tables', 'fenced_code'])
         
         # 创建PDF（按月份组织）
-        output_dir = Path("output") / month.replace('-', '_') / "report"
+        output_dir = OUTPUT_DIR / month.replace('-', '_') / "report"
         output_dir.mkdir(parents=True, exist_ok=True)
         pdf_file = output_dir / f"report_{month.replace('-', '_')}.pdf"
         
@@ -595,10 +584,10 @@ def generate_pdf_report(md_file: Path, month: str, table_paths: Dict[str, Path] 
                 match = re.search(r'!\[([^\]]*)\]\(([^)]+)\)', line)
                 if match:
                     alt_text, img_path = match.groups()
-                    img_path_full = Path("output") / img_path
+                    img_path_full = OUTPUT_DIR / img_path
                     if not img_path_full.exists():
                         month_str = month.replace('-', '_')
-                        img_path_full = Path("output") / month_str / "figures" / Path(img_path).name
+                        img_path_full = OUTPUT_DIR / month_str / "figures" / Path(img_path).name
                     if img_path_full.exists():
                         try:
                             img = Image(str(img_path_full), width=6*inch, height=4*inch)

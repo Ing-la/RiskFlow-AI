@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 from datetime import datetime
+
+from backend.config import OUTPUT_DIR
 from .prepare_context import prepare_llm_context, estimate_token_count
 
 
@@ -122,6 +124,40 @@ class OpenAIClient(LLMClient):
             model=self.model,
             messages=[
                 {"role": "system", "content": "你是一位资深的运营数据分析专家。"},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=kwargs.get("temperature", 0.7),
+            max_tokens=kwargs.get("max_tokens", 2000),
+        )
+        return response.choices[0].message.content
+
+
+class ZhipuClient(LLMClient):
+    """智谱 GLM API 客户端（OpenAI 兼容）"""
+
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
+        model: str = "glm-4-flash",
+    ):
+        try:
+            import openai
+            key = api_key or os.getenv("ZHIPU_API_KEY")
+            url = base_url or os.getenv("ZHIPU_BASE_URL") or "https://open.bigmodel.cn/api/paas/v4"
+            self.client = openai.OpenAI(api_key=key, base_url=url)
+            self.model = model
+        except ImportError:
+            raise ImportError("请安装 openai 库: pip install openai")
+        if not self.client.api_key:
+            raise ValueError("需要提供 ZHIPU_API_KEY 环境变量或 api_key 参数")
+
+    def generate(self, prompt: str, **kwargs) -> str:
+        """调用智谱 API 生成文本"""
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": "你是一位资深的运营数据分析专家，擅长风控服务运营数据分析。"},
                 {"role": "user", "content": prompt}
             ],
             temperature=kwargs.get("temperature", 0.7),
@@ -293,7 +329,7 @@ def generate_llm_insights(
         生成的Markdown格式分析文本
     """
     # 准备上下文数据（按月份组织）
-    output_dir = Path("output") / month.replace('-', '_')
+    output_dir = OUTPUT_DIR / month.replace('-', '_')
     metrics_file = output_dir / f"metrics_result_{month.replace('-', '_')}.json"
     
     context = prepare_llm_context(metrics_file, max_list_items=max_list_items)
@@ -304,24 +340,37 @@ def generate_llm_insights(
     
     # 创建LLM客户端（如果未提供）
     if llm_client is None:
-        # 优先尝试阿里云百炼
-        if os.getenv("ALIYUN_BAILIAN_API_KEY"):
-            print("使用阿里云百炼API")
+        # 优先从 runtime_config.json 读取，避免 load_dotenv 或其它逻辑覆盖 env
+        try:
+            from backend.config_store import get_config
+            cfg = get_config(include_masked=True)
+            provider = (cfg.get("llm_provider") or os.getenv("LLM_PROVIDER") or "").strip().lower()
+        except Exception:
+            provider = (os.getenv("LLM_PROVIDER") or "").strip().lower()
+        # 按 llm_provider 优先选择
+        if provider == "zhipu" and os.getenv("ZHIPU_API_KEY"):
+            print("使用智谱 GLM API")
+            llm_client = ZhipuClient()
+        elif provider == "qwen" and os.getenv("ALIYUN_BAILIAN_API_KEY"):
+            print("使用通义千问 API")
             llm_client = AliyunBailianClient()
-        # 其次尝试OpenAI
+        elif os.getenv("ZHIPU_API_KEY"):
+            print("使用智谱 GLM API（默认）")
+            llm_client = ZhipuClient()
+        elif os.getenv("ALIYUN_BAILIAN_API_KEY"):
+            print("使用通义千问 API（默认）")
+            llm_client = AliyunBailianClient()
         elif os.getenv("OPENAI_API_KEY"):
             print("使用OpenAI API")
             llm_client = OpenAIClient()
-        # 最后尝试Dify
         elif os.getenv("DIFY_API_KEY"):
             print("使用Dify API")
             llm_client = DifyClient()
         else:
             raise ValueError(
-                "未找到LLM API配置。请设置环境变量：\n"
-                "- ALIYUN_BAILIAN_API_KEY (使用阿里云百炼)\n"
-                "- 或 OPENAI_API_KEY (使用OpenAI)\n"
-                "- 或 DIFY_API_KEY 和 DIFY_BASE_URL (使用Dify)"
+                "未找到LLM API配置。请在管理员配置中设置：\n"
+                "- 智谱 API Key\n"
+                "- 或 通义千问 API Key"
             )
     
     # 准备提示词
@@ -354,7 +403,7 @@ def save_llm_insights(month: str, insights: str) -> Path:
     Returns:
         保存的文件路径
     """
-    output_dir = Path("output") / month.replace('-', '_') / "llm_insights"
+    output_dir = OUTPUT_DIR / month.replace('-', '_') / "llm_insights"
     output_dir.mkdir(parents=True, exist_ok=True)
     
     insights_file = output_dir / f"insights_{month.replace('-', '_')}.md"

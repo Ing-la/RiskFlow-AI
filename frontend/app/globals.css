@@ -1,3 +1,72 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    /* 科技感配色 - 深色主题基调 */
+    --rf-bg: 248 250 252;
+    --rf-bg-elevated: 255 255 255;
+    --rf-surface: 241 245 249;
+    --rf-border: 226 232 240;
+    --rf-border-accent: 34 211 238;
+    --rf-text: 15 23 42;
+    --rf-text-muted: 100 116 139;
+    --rf-accent: 6 182 212;
+    --rf-accent-hover: 34 211 238;
+    --rf-primary: 59 130 246;
+    --rf-glow: 6 182 212;
+  }
+  body {
+    @apply antialiased;
+    background: linear-gradient(160deg, rgb(var(--rf-bg)) 0%, rgb(241 245 249) 50%, rgb(248 250 252) 100%);
+    min-height: 100vh;
+    background-attachment: fixed;
+  }
+}
+
+@layer utilities {
+  /* 网格背景 - 科技感 */
+  .rf-grid-bg {
+    background-image: 
+      linear-gradient(rgba(148 163 184 / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148 163 184 / 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  /* 玻璃态卡片 */
+  .rf-glass {
+    @apply bg-white/90 backdrop-blur-sm;
+  }
+  /* 科技感边框发光 */
+  .rf-glow-border {
+    box-shadow: 0 0 0 1px rgba(6 182 212 / 0.2), 0 0 20px -5px rgba(6 182 212 / 0.15);
+  }
+  .rf-glow-border-hover:hover {
+    box-shadow: 0 0 0 1px rgba(6 182 212 / 0.4), 0 0 30px -5px rgba(6 182 212 / 0.25);
+  }
+  /* 数据展示用等宽数字 */
+  .rf-mono-num {
+    @apply tabular-nums font-medium;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 加载动画 - 科技风格 */
+@keyframes rf-pulse-ring {
+  0%, 100% { opacity: 0.4; transform: scale(0.95); }
+  50% { opacity: 0.8; transform: scale(1.05); }
+}
+@keyframes rf-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.rf-loading-dots::after {
+  content: '';
+  animation: rf-loading-dots 1.5s infinite;
+}
+@keyframes rf-loading-dots {
+  0%, 20% { content: ''; }
+  40% { content: '.'; }
+  60% { content: '..'; }
+  80%, 100% { content: '...'; }
+}

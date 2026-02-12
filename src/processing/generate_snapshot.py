@@ -4,20 +4,18 @@
 【月度运行任务】处理新月份数据，结合上月snapshot生成当月snapshot（可复现的月度流程）
 """
 
-import pandas as pd
-import numpy as np
-from pathlib import Path
-from datetime import datetime
-from typing import Optional, Dict
-import warnings
 import sys
+import warnings
+from datetime import datetime
+from pathlib import Path
+from typing import Optional, Dict
+
+import numpy as np
+import pandas as pd
+
+from backend.config import RAW_DATA_DIR, SNAPSHOT_DIR
 
 warnings.filterwarnings('ignore')
-
-# 项目根目录
-PROJECT_ROOT = Path(__file__).parent.parent.parent
-RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
-SNAPSHOT_DIR = PROJECT_ROOT / "data" / "snapshot"
 
 
 def convert_date_to_str(date_value):

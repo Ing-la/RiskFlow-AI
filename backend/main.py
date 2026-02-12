@@ -4,13 +4,19 @@ RiskFlow AI 后端 API
 提供分析触发、健康检查、管理员配置、飞书推送等接口。
 """
 
+import asyncio
+import json
 import os
+import queue
 import tempfile
+import threading
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Query, Header, Body
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from backend.config import ensure_dirs, OUTPUT_DIR, DATA_DEMO_DIR, get_env, get_report_base_url, PROJECT_ROOT
 from backend.config_store import (
@@ -22,6 +28,7 @@ from backend.config_store import (
     get_indicator_blocks_by_view_name,
 )
 from backend.pipeline import run_analysis_pipeline, PipelineError
+from src.delivery.push_report import push_report
 
 
 app = FastAPI(
@@ -63,11 +70,64 @@ def health():
     return {"status": "ok", "service": "RiskFlow AI Backend"}
 
 
+def _run_pipeline_with_progress(tmp_path: Path, month: str, include_llm: bool, progress_queue: queue.Queue):
+    """在线程中运行 pipeline，通过 progress_queue 推送进度"""
+    try:
+        def on_progress(step_id: str, msg: str):
+            progress_queue.put({"type": "progress", "step": step_id, "message": msg})
+
+        result = run_analysis_pipeline(
+            raw_file_path=tmp_path,
+            month=month.strip(),
+            include_llm=include_llm,
+            progress_callback=on_progress,
+        )
+        progress_queue.put({"type": "result", "data": result})
+    except PipelineError as e:
+        progress_queue.put({"type": "error", "detail": f"{e.step}: {e.message}"})
+    except Exception as e:
+        progress_queue.put({"type": "error", "detail": str(e)})
+    finally:
+        progress_queue.put({"type": "done"})
+
+
+async def _stream_analyze_generator(tmp_path: Path, month: str, include_llm: bool):
+    """生成 SSE 流事件"""
+    try:
+        progress_queue = queue.Queue()
+        thread = threading.Thread(
+            target=_run_pipeline_with_progress,
+            args=(tmp_path, month, include_llm, progress_queue),
+        )
+        thread.start()
+        while True:
+            try:
+                item = await asyncio.get_event_loop().run_in_executor(
+                    None, lambda: progress_queue.get(timeout=0.2)
+                )
+            except queue.Empty:
+                await asyncio.sleep(0.05)
+                continue
+            if item["type"] == "done":
+                break
+            if item["type"] == "error":
+                yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+                break
+            yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+            if item["type"] == "result":
+                break
+        thread.join(timeout=1)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
 @app.post("/api/analyze")
 async def analyze(
     file: UploadFile = File(...),
     month: str = Form(...),
     include_llm: bool = Form(True),
+    stream: str = Form("false"),
 ):
     """
     执行月度运营分析。分析完成后需在报告列表手动推送飞书。
@@ -75,6 +135,7 @@ async def analyze(
     - **file**: Excel 运营数据文件
     - **month**: 目标月份，格式 YYYY-MM
     - **include_llm**: 是否包含 LLM 分析解读
+    - **stream**: 若为 true，返回 SSE 流式进度
     """
     if not file.filename or not file.filename.lower().endswith((".xlsx", ".xls")):
         raise HTTPException(status_code=400, detail="请上传 Excel 文件 (.xlsx 或 .xls)")
@@ -85,6 +146,13 @@ async def analyze(
         content = await file.read()
         tmp.write(content)
         tmp_path = Path(tmp.name)
+
+    if stream and str(stream).lower() in ("true", "1"):
+        return StreamingResponse(
+            _stream_analyze_generator(tmp_path, month, include_llm),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     try:
         result = run_analysis_pipeline(
@@ -141,7 +209,6 @@ def get_report_data(month: str):
     if not metrics_file.exists():
         raise HTTPException(status_code=404, detail=f"报告数据文件不存在")
 
-    import json
     with open(metrics_file, "r", encoding="utf-8") as f:
         metrics = json.load(f)
 
@@ -260,10 +327,6 @@ def api_push_report(month: str, body: dict = Body(...)):
     if not metrics_file.exists():
         raise HTTPException(status_code=404, detail="报告数据文件不存在")
 
-    import os
-    from pathlib import Path
-    from src.delivery.push_report import push_report
-
     llm_insights = None
     llm_file = output_path / "llm_insights" / f"insights_{month_safe}.md"
     if llm_file.exists():
@@ -299,7 +362,6 @@ def api_push_report(month: str, body: dict = Body(...)):
             blocks = bot.get("indicator_blocks") if isinstance(bot.get("indicator_blocks"), list) else None
             if base_url:
                 if blocks and len(blocks) > 0:
-                    from urllib.parse import quote
                     view_slug = quote((bot.get("name") or "未命名").strip(), safe="")
                     bot_report_url = f"{base_url.rstrip('/')}/reports/{month}/{view_slug}"
                 else:

@@ -26,10 +26,11 @@ out/
 *.swo
 .DS_Store
 
-# 环境变量（敏感信息）
+# 环境变量与运行时配置（敏感信息）
 .env
 .env.local
 .env.*.local
+data/runtime_config.json
 
 # 数据与输出
 output/

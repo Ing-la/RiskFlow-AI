@@ -8,10 +8,12 @@ import pandas as pd
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
+from backend.config import OUTPUT_DIR
+
 
 def ensure_tables_dir(month: str) -> Path:
     """确保tables目录存在（按月份组织）"""
-    tables_dir = Path("output") / month.replace('-', '_') / "tables"
+    tables_dir = OUTPUT_DIR / month.replace('-', '_') / "tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
     return tables_dir
 

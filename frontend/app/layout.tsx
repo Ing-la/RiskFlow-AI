@@ -4,6 +4,10 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'RiskFlow AI - 运营数据分析',
   description: '风控运营数据自动化分析',
+  icons: {
+    icon: '/logo.png',
+    apple: '/logo.png',
+  },
 };
 
 export default function RootLayout({
@@ -13,7 +17,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-CN">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+      <body className="min-h-screen text-slate-900 antialiased rf-grid-bg">
         {children}
       </body>
     </html>

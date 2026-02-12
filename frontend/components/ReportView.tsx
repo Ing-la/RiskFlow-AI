@@ -76,14 +76,16 @@ function OverviewCards({ data }: { data: ReportData }) {
       {kpis.map((k) => (
         <div
           key={k.label}
-          className={`rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:shadow-md ${
-            k.accent ? 'border-cyan-200/60' : ''
+          className={`rounded-xl border bg-white p-4 shadow-rf-card transition hover:shadow-rf-card-hover ${
+            k.accent
+              ? 'border-cyan-200/70 bg-gradient-to-br from-cyan-50/80 to-white'
+              : 'border-slate-200/80'
           }`}
         >
-          <p className="mb-1 text-xs font-medium text-slate-500">{k.label}</p>
+          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">{k.label}</p>
           <p
-            className={`font-semibold tabular-nums ${
-              k.accent ? 'text-lg text-cyan-600' : 'text-slate-800'
+            className={`rf-mono-num text-lg ${
+              k.accent ? 'text-cyan-700' : 'text-slate-800'
             }`}
           >
             {k.value}
@@ -111,15 +113,25 @@ function ReportHeader({
   return (
     <header className="mb-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-slate-800">
-          {month} 运营分析报告
-          {view && <span className="ml-2 font-normal text-slate-500">· {view}</span>}
-        </h1>
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/25">
+            <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-800">
+              {month} 运营分析报告
+              {view && <span className="ml-2 font-normal text-slate-500">· {view}</span>}
+            </h1>
+            <p className="mt-0.5 text-sm text-slate-500">核心指标与数据洞察</p>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {!view && (
             <Link
               href="/"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 shadow-sm transition hover:border-cyan-300 hover:bg-cyan-50/50 hover:text-cyan-700"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-rf-card transition hover:border-cyan-200 hover:bg-cyan-50/50 hover:text-cyan-700"
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -130,36 +142,41 @@ function ReportHeader({
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 shadow-sm transition hover:border-cyan-300 hover:bg-cyan-50/50 hover:text-cyan-700"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-rf-card transition hover:border-cyan-200 hover:bg-cyan-50/50 hover:text-cyan-700"
           >
-          {copyStatus === 'copied' ? (
-            <span className="text-emerald-600">已复制</span>
-          ) : copyStatus === 'error' ? (
-            <span className="text-red-600">复制失败</span>
-          ) : (
-            <>
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-              </svg>
-              复制链接
-            </>
-          )}
+            {copyStatus === 'copied' ? (
+              <span className="flex items-center gap-1 text-emerald-600">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                已复制
+              </span>
+            ) : copyStatus === 'error' ? (
+              <span className="text-red-600">复制失败</span>
+            ) : (
+              <>
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                复制链接
+              </>
+            )}
           </button>
         </div>
       </div>
       {!view && (
         <div className="flex flex-wrap gap-2">
           {VIEW_OPTIONS.map((opt) => {
-            const isActive = opt.key === '';
+            const isActive = (view || '') === opt.key;
             const href = opt.key ? `/reports/${month}/${encodeURIComponent(opt.key)}` : `/reports/${month}`;
             return (
               <Link
                 key={opt.key || 'all'}
                 href={href}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                className={`rounded-xl px-4 py-2.5 text-sm font-medium transition ${
                   isActive
-                    ? 'bg-cyan-500 text-white shadow-sm'
-                    : 'bg-white text-slate-600 hover:bg-slate-100'
+                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/25'
+                    : 'bg-white text-slate-600 shadow-rf-card hover:border hover:border-cyan-200 hover:bg-cyan-50/30'
                 }`}
               >
                 {opt.label}
@@ -181,8 +198,11 @@ function BlockSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm">
-      <h2 className="mb-4 text-base font-semibold text-slate-700">{title}</h2>
+    <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-rf-card transition hover:shadow-rf-card-hover">
+      <div className="mb-4 flex items-center gap-2">
+        <div className="h-0.5 w-6 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" />
+        <h2 className="text-base font-semibold text-slate-700">{title}</h2>
+      </div>
       <div className="text-slate-600">{children}</div>
     </section>
   );
@@ -276,7 +296,8 @@ export function ReportView({ month, view }: ReportViewProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#F8FAFC] rf-grid-bg">
+        <div className="h-12 w-12 animate-spin rounded-full border-2 border-cyan-200 border-t-cyan-500" />
         <p className="text-slate-500">加载中…</p>
       </div>
     );
@@ -284,9 +305,14 @@ export function ReportView({ month, view }: ReportViewProps) {
 
   if (error || !data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8FAFC] px-4">
-        <p className="text-center text-red-600">{error || '报告数据异常'}</p>
-        <Link href="/" className="text-sm text-cyan-600 hover:underline">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#F8FAFC] px-4 rf-grid-bg">
+        <div className="rounded-2xl border border-red-200/80 bg-red-50/80 px-8 py-6 text-center">
+          <p className="text-red-700">{error || '报告数据异常'}</p>
+        </div>
+        <Link
+          href="/"
+          className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-6 py-2.5 font-medium text-white shadow-lg transition hover:from-cyan-600 hover:to-blue-700"
+        >
           返回首页
         </Link>
       </div>
@@ -310,7 +336,7 @@ export function ReportView({ month, view }: ReportViewProps) {
   const hasOverviewCards = show('A1') || show('A2') || show('A3') || show('C1');
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC]">
+    <main className="min-h-screen bg-[#F8FAFC] rf-grid-bg">
       <div className="mx-auto max-w-[1200px] px-4 py-10">
         <ReportHeader
           month={month}
@@ -322,7 +348,7 @@ export function ReportView({ month, view }: ReportViewProps) {
 
         {/* 顶部总览区 */}
         <section className="mb-10">
-          <h2 className="mb-4 text-sm font-medium uppercase tracking-wide text-slate-500">
+          <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-slate-500">
             核心指标
           </h2>
           <OverviewCards data={data} />
@@ -332,7 +358,7 @@ export function ReportView({ month, view }: ReportViewProps) {
         <div className="space-y-6">
           {show('E1') && llm_insights && (
             <BlockSection title="核心结论摘要">
-              <div className="whitespace-pre-wrap text-sm leading-relaxed">{llm_insights}</div>
+              <div className="whitespace-pre-wrap rounded-xl bg-slate-50/80 p-4 text-sm leading-relaxed">{llm_insights}</div>
             </BlockSection>
           )}
 
@@ -341,53 +367,53 @@ export function ReportView({ month, view }: ReportViewProps) {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {show('A1') && (
                   <>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4 transition hover:border-cyan-100">
                       <p className="text-xs text-slate-500">本月新增测试量</p>
-                      <p className="text-lg font-semibold tabular-nums text-slate-800">
+                      <p className="rf-mono-num mt-1 text-lg text-slate-800">
                         {formatNum(scale.new_test_count)}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4 transition hover:border-cyan-100">
                       <p className="text-xs text-slate-500">新增客户数</p>
-                      <p className="text-lg font-semibold tabular-nums text-slate-800">
+                      <p className="rf-mono-num mt-1 text-lg text-slate-800">
                         {formatNum(scale.new_customer_count)}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4 transition hover:border-cyan-100">
                       <p className="text-xs text-slate-500">新增子产品数</p>
-                      <p className="text-lg font-semibold tabular-nums text-slate-800">
+                      <p className="rf-mono-num mt-1 text-lg text-slate-800">
                         {formatNum(scale.new_product_count)}
                       </p>
                     </div>
                   </>
                 )}
                 {show('A2') && (
-                  <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+                  <div className="rounded-xl border border-cyan-100 bg-gradient-to-br from-cyan-50/80 to-white p-4">
                     <p className="text-xs text-slate-500">全量已调用</p>
-                    <p className="text-lg font-semibold tabular-nums text-cyan-600">
+                    <p className="rf-mono-num mt-1 text-lg text-cyan-700">
                       {formatNum(overall.called_count)}
                     </p>
                   </div>
                 )}
                 {show('A3') && (
-                  <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+                  <div className="rounded-xl border border-cyan-100 bg-gradient-to-br from-cyan-50/80 to-white p-4">
                     <p className="text-xs text-slate-500">本月新调用（核心收益）</p>
-                    <p className="text-lg font-semibold tabular-nums text-cyan-600">
+                    <p className="rf-mono-num mt-1 text-lg text-cyan-700">
                       {formatNum(monthly.new_called)}
                     </p>
                   </div>
                 )}
                 {show('C1') && (
                   <>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4">
                       <p className="text-xs text-slate-500">整体调用率</p>
-                      <p className="text-lg font-semibold tabular-nums text-slate-800">
+                      <p className="rf-mono-num mt-1 text-lg text-slate-800">
                         {formatPct(conversion?.overall_call_rate)}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4">
                       <p className="text-xs text-slate-500">开通→调用转化率</p>
-                      <p className="text-lg font-semibold tabular-nums text-slate-800">
+                      <p className="rf-mono-num mt-1 text-lg text-slate-800">
                         {formatPct(conversion?.opened_to_call_rate)}
                       </p>
                     </div>
@@ -404,7 +430,7 @@ export function ReportView({ month, view }: ReportViewProps) {
                   const path = String(relPath).replace(/\\/g, '/');
                   const src = `${getApiBase()}/api/reports/${month}/file?path=${encodeURIComponent(path)}`;
                   return (
-                    <div key={key} className="overflow-hidden rounded-lg border border-slate-100">
+                    <div key={key} className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-rf-card">
                       <img src={src} alt={key} className="w-full object-contain" />
                     </div>
                   );
@@ -417,14 +443,15 @@ export function ReportView({ month, view }: ReportViewProps) {
             risk &&
             Object.keys(risk).length > 0 && (
               <BlockSection title="风险提示">
-                <div className="space-y-2 text-sm">
+                <div className="space-y-2 rounded-xl bg-amber-50/80 p-4 text-sm">
                   {Object.entries(risk).map(([k, v]) => {
                     if (typeof v === 'object' && v && 'total_count' in v) {
                       const count = (v as { total_count?: number }).total_count;
                       if (count && count > 0) {
                         return (
-                          <p key={k}>
-                            {k}: {formatNum(count)} 条
+                          <p key={k} className="flex items-center justify-between">
+                            <span>{k}</span>
+                            <span className="rf-mono-num font-medium text-amber-800">{formatNum(count)} 条</span>
                           </p>
                         );
                       }

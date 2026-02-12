@@ -8,7 +8,7 @@ import os
 import sys
 import shutil
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Callable
 from datetime import datetime
 
 # 确保项目根目录在路径中（用于 from src.xxx）
@@ -37,7 +37,7 @@ class PipelineError(Exception):
 def _run_in_project_context(func, *args, **kwargs):
     """
     在项目根目录上下文中执行函数。
-    分析模块使用 Path("output") 等相对路径，依赖 cwd。
+    分析模块现已统一使用 backend.config 的绝对路径，chdir 仅作兼容保留。
     """
     original_cwd = os.getcwd()
     try:
@@ -54,6 +54,7 @@ def run_analysis_pipeline(
     skip_snapshot: bool = False,
     skip_metrics: bool = False,
     skip_report: bool = False,
+    progress_callback: Optional[Callable[[str, str], None]] = None,
 ) -> Dict[str, Any]:
     """
     执行完整分析流水线。
@@ -69,14 +70,9 @@ def run_analysis_pipeline(
     Returns:
         执行结果字典，包含 success, message, output_dir, report_url 等
     """
-    # 确保加载 RiskFlow AI 根目录的 .env（优先于 Ops Risk Analytics）
-    try:
-        from dotenv import load_dotenv
-        env_path = PROJECT_ROOT / ".env"
-        if env_path.exists():
-            load_dotenv(env_path, override=True)
-    except ImportError:
-        pass
+    # 分析前重新加载 runtime_config，确保使用最新配置（避免 pipeline 内 load_dotenv 覆盖已保存的 llm_provider 等）
+    from backend.config_store import load_and_apply
+    load_and_apply()
 
     ensure_dirs()
     result = {
@@ -124,17 +120,26 @@ def run_analysis_pipeline(
 
     def _step3_report():
         from src.report.generate_report import generate_monthly_report
-        return generate_monthly_report(month, include_llm_insights=include_llm)
+        return generate_monthly_report(
+            month,
+            include_llm_insights=include_llm,
+            progress_callback=progress_callback,
+        )
 
     def _step5_cleanup():
         from src.utils.file_management import clear_raw_directory
         return clear_raw_directory(month, raw_dir=raw_dir)
+
+    def _notify(step_id: str, msg: str):
+        if progress_callback:
+            progress_callback(step_id, msg)
 
     try:
         # Step 1: Snapshot
         if not skip_snapshot:
             result["step"] = "snapshot"
             _run_in_project_context(_step1_snapshot)
+            _notify("snapshot", "完成")
         else:
             result["step"] = "snapshot (skipped)"
 
@@ -142,6 +147,7 @@ def run_analysis_pipeline(
         if not skip_metrics:
             result["step"] = "metrics"
             _run_in_project_context(_step2_metrics)
+            _notify("metrics", "完成")
         else:
             result["step"] = "metrics (skipped)"
 
@@ -159,6 +165,7 @@ def run_analysis_pipeline(
         # Step 5: Cleanup
         result["step"] = "cleanup"
         _run_in_project_context(_step5_cleanup)
+        _notify("cleanup", "完成")
 
         result["success"] = True
         result["message"] = result.get("message") or "分析完成"

@@ -4,6 +4,7 @@
 生成运营分析报告所需的图表，采用简约科技风（浅灰背景、青色/蓝主色、圆角柱、轻微阴影）
 """
 
+from backend.config import OUTPUT_DIR
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 import matplotlib.patheffects as pe
@@ -134,7 +135,7 @@ def save_chart(fig, filename: str, month: str):
         month: 月份，格式YYYY-MM
     """
     # 按月份组织输出目录
-    output_dir = Path("output") / month.replace('-', '_') / "figures"
+    output_dir = OUTPUT_DIR / month.replace('-', '_') / "figures"
     output_dir.mkdir(parents=True, exist_ok=True)
     
     file_path = output_dir / f"{filename}_{month.replace('-', '_')}.png"

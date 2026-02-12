@@ -4,11 +4,13 @@
 整合所有metrics模块，提供统一的指标计算接口
 """
 
-import pandas as pd
 import json
-from typing import Dict, Optional
 from pathlib import Path
+from typing import Dict, Optional
 
+import pandas as pd
+
+from backend.config import OUTPUT_DIR, SNAPSHOT_DIR
 from .overview_metrics import calculate_overview_metrics
 from .process_metrics import calculate_process_metrics
 from .conversion_metrics import calculate_conversion_metrics
@@ -55,7 +57,7 @@ def calculate_all_metrics(current_month: str,
         包含所有指标的字典
     """
     if snapshot_dir is None:
-        snapshot_dir = Path(__file__).parent.parent.parent / 'data' / 'snapshot'
+        snapshot_dir = SNAPSHOT_DIR
     
     # 加载本月snapshot
     current_snapshot = load_snapshot(current_month, snapshot_dir)
@@ -85,7 +87,7 @@ def calculate_all_metrics(current_month: str,
     }
     
     # 保存结果到JSON文件（按月份组织）
-    output_dir = Path(__file__).parent.parent.parent / 'output' / current_month.replace('-', '_')
+    output_dir = OUTPUT_DIR / current_month.replace('-', '_')
     output_dir.mkdir(parents=True, exist_ok=True)
     output_file = output_dir / f"metrics_result_{current_month.replace('-', '_')}.json"
     

@@ -9,40 +9,12 @@ import json
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 from datetime import datetime
+
+from backend.config import OUTPUT_DIR
+from backend.config_store import BLOCK_TO_TABLE
+from src.utils.formatters import format_number, format_percentage
+
 from .feishu_client import push_to_feishu
-
-# 指标块与表格的映射（用于定制推送时筛选表格附件）
-BLOCK_TO_TABLE = {
-    "A4": "new_opened_list",
-    "A5": "new_called_list",
-    "B3": "long_test_records",
-    "C4": "intent_not_opened",
-    "D1": "completed_no_intent",
-    "D2": "opened_not_called",
-}
-
-
-def format_number(num: Any, decimal_places: int = 0) -> str:
-    """格式化数字"""
-    if num is None:
-        return "-"
-    try:
-        if decimal_places == 0:
-            return f"{int(num):,}"
-        else:
-            return f"{float(num):,.{decimal_places}f}"
-    except:
-        return str(num)
-
-
-def format_percentage(num: Any, decimal_places: int = 1) -> str:
-    """格式化百分比"""
-    if num is None:
-        return "-"
-    try:
-        return f"{float(num) * 100:.{decimal_places}f}%"
-    except:
-        return str(num)
 
 
 def extract_key_metrics(metrics_result: Dict[str, Any], month: str) -> Dict[str, Any]:
@@ -298,7 +270,7 @@ def push_report(
         from .parse_llm_insights import parse_llm_insights
         
         # 加载metrics结果（用于获取数据范围）
-        output_dir = Path("output") / month.replace('-', '_')
+        output_dir = OUTPUT_DIR / month.replace('-', '_')
         metrics_file = output_dir / f"metrics_result_{month.replace('-', '_')}.json"
         
         if not metrics_file.exists():
